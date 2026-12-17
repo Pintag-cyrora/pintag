@@ -735,6 +735,7 @@ function renderCards(props, lang) {
       lang: lang,
       showTransactionBadge: true,
       statusBadgeHtml: idxStatusBadgeHtml(p, lang),
+      showCardTag: true,   // localized property type (transaction is already the overlay pill)
       showSpecs: true,
       showAgentRow: true,
       isSaved: saved.has(p.slug),

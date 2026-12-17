@@ -231,3 +231,62 @@ test('getCardFacts: no regression -- a property type with no bedrooms/bathrooms 
   assert.equal(bedroomFact(facts), null);
   assert.equal(bathroomFact(facts), null);
 });
+
+// ── getPropertyTypeLabel(type, lang) ─────────────────────────────────────
+// Regression for "property type not showing / showing as a raw key": every
+// surface (listing cards, map preview, home cards, similar listings, the
+// detail-page badge) resolves the label through this one helper.
+const { getPropertyTypeLabel } = globalThis;
+
+const EXPECTED_PROPERTY_TYPE_LABELS = {
+  house:      { en: 'House',      lo: 'ເຮືອນ',     zh: '独栋别墅' },
+  townhouse:  { en: 'Townhouse',  lo: 'ທາວເຮົາສ໌', zh: '联排别墅' },
+  villa:      { en: 'Villa',      lo: 'ວິນລ່າ',     zh: '别墅' },
+  row_rooms:  { en: 'Row Rooms',  lo: 'ຫ້ອງແຖວ',    zh: '出租房' },
+  apartment:  { en: 'Apartment',  lo: 'ອາພາດເມັນ', zh: '公寓' },
+  condo:      { en: 'Condo',      lo: 'ຄອນໂດ',     zh: '公寓楼' },
+  commercial: { en: 'Commercial', lo: 'ອາຄານພານິດ', zh: '商业地产' },
+  land:       { en: 'Land',       lo: 'ທີ່ດິນ',     zh: '土地' },
+};
+
+test('getPropertyTypeLabel: the registry still has exactly the 8 known types', () => {
+  assert.deepEqual(Object.keys(PROPERTY_TYPES).sort(), Object.keys(EXPECTED_PROPERTY_TYPE_LABELS).sort());
+});
+
+for (const [type, labels] of Object.entries(EXPECTED_PROPERTY_TYPE_LABELS)) {
+  for (const lang of ['lo', 'en', 'zh']) {
+    test(`getPropertyTypeLabel: ${type} in ${lang} -> ${labels[lang]}`, () => {
+      assert.equal(getPropertyTypeLabel(type, lang), labels[lang]);
+    });
+  }
+}
+
+test('getPropertyTypeLabel: row_rooms is never shown as the raw key or "Row_rooms"', () => {
+  for (const lang of ['lo', 'en', 'zh']) {
+    const label = getPropertyTypeLabel('row_rooms', lang);
+    assert.notEqual(label, 'row_rooms');
+    assert.notEqual(label, 'Row_rooms');
+    assert.doesNotMatch(label, /_/);
+  }
+});
+
+test('getPropertyTypeLabel: unsupported language falls back to English', () => {
+  assert.equal(getPropertyTypeLabel('apartment', 'fr'), 'Apartment');
+  assert.equal(getPropertyTypeLabel('apartment', undefined), 'Apartment');
+});
+
+test('getPropertyTypeLabel: empty and missing values return null (nothing to display)', () => {
+  for (const v of ['', null, undefined]) {
+    for (const lang of ['lo', 'en', 'zh']) assert.equal(getPropertyTypeLabel(v, lang), null);
+  }
+});
+
+test('getPropertyTypeLabel: unknown values return null, never a raw key or capitalised guess', () => {
+  const unknown = ['duplex', 'Apartment', 'APARTMENT', ' apartment', 'shophouse', 'office',
+                   'constructor', 'toString', '__proto__', 'hasOwnProperty', 42, {}, []];
+  for (const v of unknown) {
+    for (const lang of ['lo', 'en', 'zh']) {
+      assert.equal(getPropertyTypeLabel(v, lang), null, `expected null for ${JSON.stringify(v)} (${lang})`);
+    }
+  }
+});

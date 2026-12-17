@@ -3249,6 +3249,11 @@ function buildMockupLayout(){
     }
   }
 
+  // Localized property type (terminology.js PROPERTY_TYPES), shown as a pill
+  // next to the transaction badge; omitted when empty/unregistered.
+  var propertyTypeLabel=(typeof getPropertyTypeLabel==='function')?getPropertyTypeLabel(data.property_type,lang):null;
+  var propertyTypeBadgeHtml=propertyTypeLabel?'<span class="tx-badge property-type-badge" style="margin-bottom:0;">'+esc(propertyTypeLabel)+'</span>':'';
+
   var typeBadgeText=isSor?(lang==='lo'?'ຊື້ / ເຊົ່າ':lang==='zh'?'售/租':' Sale or Rent'):isSale?(lang==='lo'?'ຂາຍ':lang==='zh'?'出售':'For Sale'):(lang==='lo'?'ໃຫ້ເຊົ່າ':lang==='zh'?'出租':'For Rent');
 
   // ── Highlight pills — from data.highlights array (TEXT[]) ──
@@ -3870,6 +3875,7 @@ function buildMockupLayout(){
     propertyHighlightHtml+
     '<div class="hero-badges-row" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">'+
     '<span class="tx-badge'+(isSor?' tx-badge-sor':'')+'" style="margin-bottom:0;">'+esc(typeBadgeText)+'</span>'+
+    propertyTypeBadgeHtml+
     statusBadgeHtml+
     '</div>'+
     conversionPanelHtml+
