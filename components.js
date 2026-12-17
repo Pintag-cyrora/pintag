@@ -478,6 +478,14 @@ function _ptTransactionKind(transactionType) {
   if (transactionType === 'for_sale' || transactionType === 'sale') return 'sale';
   return 'rent';
 }
+// _ptPropertyTypeLabel(property, lang) -- localized property-type label via
+// terminology.js's getPropertyTypeLabel(), or null when the type is empty,
+// unregistered, or terminology.js isn't loaded on this page.
+function _ptPropertyTypeLabel(property, lang) {
+  if (!property || typeof getPropertyTypeLabel !== 'function') return null;
+  return getPropertyTypeLabel(property.property_type, lang || 'en');
+}
+
 function transactionLabel(transactionType, lang) {
   lang = lang || 'en';
   var kind = _ptTransactionKind(transactionType);
@@ -1221,6 +1229,8 @@ function renderTransactionBadge(transactionType, lang) {
 //                       badge -- page-specific.
 //   showCardTag        bool, default false -- plain-text transaction/type
 //                       label in the body (listings.html's existing style).
+//                       The type is the localized PROPERTY_TYPES label; with
+//                       showTransactionBadge also on, only the type is shown.
 //   activityBadgesHtml raw HTML string of FOMO/engagement badges (an
 //                       already-consistent, separate system -- see note
 //                       inline below), rendered just under the card tag.
@@ -1309,10 +1319,21 @@ function renderPropertyCard(property, opts) {
       '</button>'
     : '';
 
-  var cardTagHtml = opts.showCardTag
-    ? '<p class="pt-card-tag">' + _ptEsc(transactionLabel(p.transaction_type, lang)) +
-        (p.property_type ? ' · ' + _ptEsc(p.property_type.charAt(0).toUpperCase() + p.property_type.slice(1)) : '') + '</p>'
-    : '';
+  // Card tag: "<transaction> · <property type>". The type is the localized
+  // PROPERTY_TYPES label (terminology.js), omitted when empty/unregistered --
+  // never the raw key. When the transaction is already on the image pill
+  // (showTransactionBadge), the tag carries the type alone so it isn't
+  // repeated, and is skipped entirely if there is no type to show.
+  var cardTagHtml = '';
+  if (opts.showCardTag) {
+    var cardTypeLabel = _ptPropertyTypeLabel(p, lang);
+    if (!opts.showTransactionBadge) {
+      cardTagHtml = '<p class="pt-card-tag">' + _ptEsc(transactionLabel(p.transaction_type, lang)) +
+        (cardTypeLabel ? ' · ' + _ptEsc(cardTypeLabel) : '') + '</p>';
+    } else if (cardTypeLabel) {
+      cardTagHtml = '<p class="pt-card-tag">' + _ptEsc(cardTypeLabel) + '</p>';
+    }
+  }
 
   var specsHtml = '';
   if (opts.showSpecs !== false && typeof getCardFacts === 'function') {
@@ -1557,6 +1578,10 @@ function renderPropertyPreview(property, opts) {
 
   var title = _ptEsc(p['title_' + lang] || p.title_en || '');
   var district = _ptEsc(p['district_' + lang] || p.district_en || '');
+  // Localized property type on the location line ("District · Apartment"),
+  // omitted when empty/unregistered.
+  var previewTypeLabel = _ptPropertyTypeLabel(p, lang);
+  var locText = [district, previewTypeLabel ? _ptEsc(previewTypeLabel) : ''].filter(Boolean).join(' · ');
   var images = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
   var imgHtml = images.length
     ? '<img src="' + _ptEsc(ptCardImageSrc(images[0], 'card')) + '" alt="' + title + '" loading="lazy" decoding="async"' + ptCardImageFallbackAttrs(images[0]) + '>'
@@ -1583,7 +1608,7 @@ function renderPropertyPreview(property, opts) {
     '<div class="pt-preview-img">' + imgHtml + '</div>' +
     '<div class="pt-preview-body">' +
       '<p class="pt-preview-title">' + title + '</p>' +
-      '<p class="pt-preview-loc">' + pinSvg + district + '</p>' +
+      '<p class="pt-preview-loc">' + pinSvg + locText + '</p>' +
       specsHtml + priceHtml +
     '</div>';
   return card;

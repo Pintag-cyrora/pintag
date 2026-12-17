@@ -1276,7 +1276,7 @@ function showMapPreview(p) {
     p.bedrooms  ? p.bedrooms  + ' ' + {lo:'ຫ້ອງນອນ',en:'beds',zh:'卧'}[lang] : '',
     p.bathrooms ? p.bathrooms + ' ' + {lo:'ຫ້ອງນ້ຳ',en:'baths',zh:'浴'}[lang] : '',
     p.sqm       ? p.sqm + ' sqm' : '',
-    p.property_type ? (p.property_type.charAt(0).toUpperCase() + p.property_type.slice(1)) : ''
+    (typeof getPropertyTypeLabel === 'function' && getPropertyTypeLabel(p.property_type, lang)) || ''
   ].filter(Boolean).join(' · ');
   document.getElementById('mp-specs').textContent = specs;
 

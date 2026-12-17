@@ -72,6 +72,18 @@ var PROPERTY_TYPES = {
   land:       {en:'Land',       lo:'ທີ່ດິນ',        zh:'土地'}
 };
 
+// getPropertyTypeLabel(type, lang) -- the buyer-facing label for a stored
+// properties.property_type key, in the requested language (falling back to
+// English). Returns null for an empty, missing or unregistered value, so a
+// caller can simply omit the label -- never a raw key ("row_rooms") or a
+// capitalised guess ("Row_rooms") on screen.
+function getPropertyTypeLabel(type, lang) {
+  if (typeof type !== 'string' || !type ||
+      !Object.prototype.hasOwnProperty.call(PROPERTY_TYPES, type)) return null;
+  var labels = PROPERTY_TYPES[type];
+  return labels[lang] || labels.en || null;
+}
+
 // Shared option lists reused by multiple types' `furnished` field.
 var FURNISHED_OPTIONS = [
   {value:'',            label:{en:'Not specified',       lo:'ບໍ່ໄດ້ລະບຸ',            zh:'未指定'}},
